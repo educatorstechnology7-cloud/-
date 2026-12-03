@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoCalli Detector — ქართული კალიგრაფიის ციფრული მცველი</title>
+  <!-- Load Google Fonts for Georgian calligraphic & UI typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@300;400;500;600;700&family=Noto+Serif+Georgian:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Load Tailwind CSS for responsive layout & styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configure custom manuscript and Georgian calligraphy palette
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            parchment: "#f6f1e6",
+            ivory: "#fffdf9",
+            manuscript: "#efe8d8",
+            crimson: "#7d1d23",
+            crimsonDark: "#5b1217",
+            gold: "#b38739",
+            goldLight: "#dfb96e",
+            ink: "#1d1916",
+            inkMuted: "#5a534c"
+          },
+          fontFamily: {
+            sans: ['"Noto Sans Georgian"', "Inter", "Sylfaen", "sans-serif"],
+            serif: ['"Noto Serif Georgian"', "Sylfaen", "serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Manuscript parchment background and calligraphic border ornaments */
+    body {
+      background-color: #f6f1e6;
+      color: #1d1916;
+      background-image:
+        radial-gradient(circle at 10% 8%, rgba(179, 135, 57, 0.1) 0%, transparent 42%),
+        radial-gradient(circle at 90% 88%, rgba(125, 29, 35, 0.07) 0%, transparent 45%),
+        linear-gradient(180deg, rgba(255, 253, 249, 0.72) 0%, rgba(246, 241, 230, 0.96) 100%);
+      overflow-x: hidden;
+    }
+
+    .manuscript-card {
+      position: relative;
+      border: 1px solid #dfd2b8;
+      box-shadow: 0 12px 30px -14px rgba(29, 25, 22, 0.14);
+    }
+
+    .manuscript-card::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px dashed rgba(179, 135, 57, 0.35);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    .calli-heading {
+      font-family: "Noto Serif Georgian", "Sylfaen", serif;
+      letter-spacing: 0.015em;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .pop-in {
+      animation: popIn 0.2s ease-out forwards;
+    }
+
+    /* Print rules so only the certificate modal prints cleanly */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #certificateViewSection,
+      #certificateViewSection * {
+        visibility: visible !important;
+      }
+      #certificateViewSection {
+        position: static !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans text-ink">
+  <!-- Embedded Ornamental Calligraphic SVG Artwork (reused across Hero & Certificate) -->
+  <svg id="calliArtworkTemplate" class="hidden" viewBox="0 0 240 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="medallionGlow" cx="50%" cy="48%" r="52%">
+        <stop offset="0%" stop-color="#f8f2e4" />
+        <stop offset="70%" stop-color="#e8dcc4" />
+        <stop offset="100%" stop-color="#d4c09a" />
+      </radialGradient>
+      <linearGradient id="goldLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#e5c175" />
+        <stop offset="55%" stop-color="#b38739" />
+        <stop offset="100%" stop-color="#7d591c" />
+      </linearGradient>
+      <linearGradient id="cobaltInk" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#2b5876" />
+        <stop offset="100%" stop-color="#17324d" />
+      </linearGradient>
+    </defs>
+    <!-- Outer ornamental petals -->
+    <circle cx="120" cy="140" r="92" fill="url(#medallionGlow)" stroke="#b38739" stroke-width="2.5" />
+    <circle cx="120" cy="140" r="78" fill="none" stroke="#7d1d23" stroke-width="1.2" stroke-dasharray="4 3" />
+    <!-- Radiating calligraphic motifs -->
+    <path d="M120 22 C132 46, 134 62, 120 76 C106 62, 108 46, 120 22 Z" fill="url(#goldLeaf)" stroke="#5b1217" stroke-width="1.2" />
+    <path d="M120 258 C132 234, 134 218, 120 204 C106 218, 108 234, 120 258 Z" fill="url(#goldLeaf)" stroke="#5b1217" stroke-width="1.2" />
+    <path d="M24 140 C48 128, 64 126, 78 140 C64 154, 48 152, 24 140 Z" fill="url(#cobaltInk)" stroke="#b38739" stroke-width="1.2" />
+    <path d="M216 140 C192 128, 176 126, 162 140 C176 154, 192 152, 216 140 Z" fill="url(#cobaltInk)" stroke="#b38739" stroke-width="1.2" />
+    <!-- Sweeping calligraphic flourishes -->
+    <path d="M62 82 C92 54, 148 54, 178 82" fill="none" stroke="url(#goldLeaf)" stroke-width="5" stroke-linecap="round" />
+    <path d="M62 198 C92 226, 148 226, 178 198" fill="none" stroke="url(#cobaltInk)" stroke-width="4.5" stroke-linecap="round" />
+    <!-- Central Georgian calligraphic emblem -->
+    <circle cx="120" cy="140" r="42" fill="#fffdf9" stroke="url(#goldLeaf)" stroke-width="3" />
+    <circle cx="120" cy="140" r="35" fill="none" stroke="#7d1d23" stroke-width="1.3" />
+    <text x="120" y="156" text-anchor="middle" fill="#7d1d23" font-size="44" font-weight="700" font-family="'Noto Serif Georgian', serif">Ⴕ</text>
+    <!-- Accent dots -->
+    <circle cx="120" cy="12" r="3" fill="#7d1d23" />
+    <circle cx="120" cy="268" r="3" fill="#7d1d23" />
+    <circle cx="12" cy="140" r="3" fill="#b38739" />
+    <circle cx="228" cy="140" r="3" fill="#b38739" />
+  </svg>
+
+  <!-- Top Header & Navigation Tabs -->
+  <header class="sticky top-0 z-30 bg-ivory/95 backdrop-blur border-b border-[#dfd2b8] no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div
+          class="w-12 h-12 rounded-2xl bg-gradient-to-br from-crimson via-[#69161b] to-crimsonDark text-[#fdf8ee] flex items-center justify-center text-2xl font-bold calli-heading shadow-md border border-goldLight/70 select-none"
+          aria-hidden="true"
+        >
+          Ⴕ
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-lg sm:text-xl font-bold calli-heading text-ink">GeoCalli Detector</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gold/15 text-crimson border border-gold/40">
+              ქართული კალიგრაფიის ციფრული მცველი
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-inkMuted">
+            ხელოვნურ ინტელექტზე დაფუძნებული ვიზუალური მსგავსების შეფასების ვებაპლიკაცია (IX–XI კლასები)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="px-3 py-1.5 rounded-full text-xs font-semibold bg-manuscript border border-[#dfd2b8] text-ink">
+          ქვიზი: <strong id="headerScoreText" class="text-crimson">0/4</strong>
+        </span>
+        <div
+          id="statusPill"
+          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-manuscript border border-[#dfd2b8] text-inkMuted"
+        >
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-gold"></span>
+          <span id="statusText">ჩაშენებული შეფასება</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Working Tabs -->
+    <nav aria-label="ძირითადი ჩანართები" class="bg-manuscript/90 border-t border-[#e5dac3]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+        <button
+          type="button"
+          data-tab="detector"
+          class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-crimson text-white shadow-sm"
+        >
+          ✒ დეტექტორი
+        </button>
+        <button
+          type="button"
+          data-tab="glossary"
+          class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-inkMuted hover:bg-ivory hover:text-ink"
+        >
+          📖 ტერმინთა განმარტებები
+        </button>
+        <button
+          type="button"
+          data-tab="quiz"
+          class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-inkMuted hover:bg-ivory hover:text-ink"
+        >
+          📝 ცოდნის ქვიზი
+        </button>
+        <button
+          type="button"
+          data-tab="certificate"
+          class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-inkMuted hover:bg-ivory hover:text-ink"
+        >
+          🏅 სერტიფიკატის მიღება
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Notification Banner (replaces native alert/confirm) -->
+  <div id="bannerContainer" class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 hidden no-print">
+    <div
+      id="bannerBox"
+      role="status"
+      aria-live="polite"
+      class="pop-in rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border flex items-center justify-between gap-3 shadow-sm"
+    >
+      <span id="bannerMessage"></span>
+      <button
+        type="button"
+        id="closeBannerBtn"
+        aria-label="შეტყობინების დახურვა"
+        class="font-bold px-2 py-0.5 rounded hover:bg-black/5 cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 space-y-6">
+    <!-- Hero Banner (Always visible above active tab for calligraphic context & A/B/C categories) -->
+    <section class="bg-ivory manuscript-card rounded-2xl p-5 sm:p-7 no-print" aria-label="პროექტის შესავალი ბანერი">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-crimson">
+            <span>❦ ქართული კალიგრაფიული მემკვიდრეობა და ხელოვნური ინტელექტი</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl lg:text-[1.7rem] font-bold calli-heading text-ink leading-snug">
+            ქართული კალიგრაფიული ნიმუშების ვიზუალური მსგავსების შეფასება
+          </h1>
+          <p class="text-xs sm:text-sm text-inkMuted leading-relaxed">
+            GeoCalli Detector აერთიანებს ქართული კალიგრაფიის ვიზუალურ კვლევასა და მანქანური სწავლების პრაქტიკას.
+            მომხმარებელს შეუძლია ატვირთოს გამოსახულება ან გამოცადოს სანიმუშო ნიმუშები და შეაფასოს მათი
+            სავარაუდო ვიზუალური მსგავსება სამ სასწავლო კატეგორიასთან (A, B, C).
+          </p>
+
+          <!-- Three Calligraphy Categories (A / B / C) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+            <div class="bg-manuscript/85 border border-[#dfd2b8] rounded-xl p-3.5">
+              <div class="text-xs font-bold text-crimson mb-1">A კატეგორია — ავთენტური ნიმუშები</div>
+              <p class="text-[11px] sm:text-xs text-inkMuted leading-relaxed">
+                ისტორიული ან თანამედროვე კალიგრაფიული ნიმუშები, ნებართვით გაზიარებული ხელნაწერები და ღია უფლების გამოსახულებები.
+              </p>
+            </div>
+            <div class="bg-manuscript/85 border border-[#dfd2b8] rounded-xl p-3.5">
+              <div class="text-xs font-bold text-crimson mb-1">B კატეგორია — სასწავლო იმიტაციები</div>
+              <p class="text-[11px] sm:text-xs text-inkMuted leading-relaxed">
+                ადამიანის (მოსწავლეების ან მოხალისეების) მიერ შესრულებული ნიმუშები და სტილის ვიზუალური ნიშნების გამეორება.
+              </p>
+            </div>
+            <div class="bg-manuscript/85 border border-[#dfd2b8] rounded-xl p-3.5">
+              <div class="text-xs font-bold text-crimson mb-1">C კატეგორია — ციფრული / AI ნიმუშები</div>
+              <p class="text-[11px] sm:text-xs text-inkMuted leading-relaxed">
+                ციფრული ხელსაწყოებით შექმნილი, AI-ის დახმარებით გენერირებული ან ციფრულად გარდაქმნილი გამოსახულებები.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Embedded Calligraphy Artwork Showcase -->
+        <div class="lg:col-span-4 bg-manuscript/80 border border-[#dfd2b8] rounded-2xl p-4 flex flex-col items-center text-center">
+          <div class="w-40 h-44 rounded-2xl bg-ivory border-2 border-gold/60 shadow-inner flex items-center justify-center p-2">
+            <img
+              id="heroArtworkImg"
+              alt="ქართული კალიგრაფიული ორნამენტული ნიმუში"
+              class="w-full h-full object-contain rounded-xl"
+              onerror="this.onerror=null;this.src='https://placehold.co/240x280/efe8d8/7d1d23?text=%E1%82%B5';"
+            />
+          </div>
+          <div class="text-xs font-bold calli-heading text-crimson mt-3">
+            კალიგრაფიული ორნამენტული მედალიონი
+          </div>
+          <p class="text-[11px] text-inkMuted mt-1 leading-relaxed">
+            სიმეტრიული კომპოზიცია, ოქროსფერი და მუქი შტრიხები — ქართული კალიგრაფიის ვიზუალური შთაგონება.
+          </p>
+        </div>
+      </div>
+
+      <!-- Short Annotations on Georgian Script & AI Classifier System + Connection to GeoCalli Detector -->
+      <div class="mt-6 pt-5 border-t border-[#e5dac3] grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <article class="rounded-2xl bg-manuscript/70 border border-[#dfd2b8] p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <h2 class="text-sm sm:text-base font-bold calli-heading text-crimson">
+              ქართული დამწერლობა და კალიგრაფია
+            </h2>
+            <span class="text-sm font-bold calli-heading text-gold">Ⴀ · ⴀ · ა</span>
+          </div>
+          <p class="text-xs sm:text-sm text-ink leading-relaxed">
+            ქართული დამწერლობის სამი სახეობა — <strong class="calli-heading">ასომთავრული</strong>,
+            <strong class="calli-heading">ნუსხური</strong> და <strong class="calli-heading">მხედრული</strong> —
+            გამოირჩევა ასოების მოხაზულობის, მომრგვალებული ან კუთხოვანი შტრიხების, პროპორციისა და ხაზის სისქის
+            ცვალებადობის გამორჩეული ვიზუალური ნიშნებით.
+          </p>
+          <p class="text-xs text-inkMuted mt-2.5 pt-2.5 border-t border-[#e5dac3] leading-relaxed">
+            <strong class="text-ink">კავშირი GeoCalli Detector-თან:</strong> ეს ვიზუალური მახასიათებლები
+            გვეხმარება, ყურადღებით დავაკვირდეთ ნიმუშების ფორმებსა და შტრიხებს, სწორად მოვამზადოთ მონაცემთა
+            ბაზა და გავიაზროთ კალიგრაფიული მემკვიდრეობის ციფრული შესწავლის მნიშვნელობა.
+          </p>
+        </article>
+
+        <article class="rounded-2xl bg-manuscript/70 border border-[#dfd2b8] p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <h2 class="text-sm sm:text-base font-bold calli-heading text-crimson">
+              AI კლასიფიკატორის სისტემა
+            </h2>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-ivory border border-[#dfd2b8] text-inkMuted">
+              ML / Vision
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-ink leading-relaxed">
+            გამოსახულების AI კლასიფიკატორი სწავლობს სასწავლო მონაცემთა ნაკრების ვიზუალურ ნიმუშებს და ახალი
+            გამოსახულებისთვის ითვლის სავარაუდო მსგავსების პროცენტებს წინასწარ განსაზღვრულ კატეგორიებთან
+            (A, B, C) მონაცემთა სტატისტიკური და ვიზუალური ნიშნების შედარების საფუძველზე.
+          </p>
+          <p class="text-xs text-inkMuted mt-2.5 pt-2.5 border-t border-[#e5dac3] leading-relaxed">
+            <strong class="text-ink">კავშირი GeoCalli Detector-თან:</strong> აპლიკაციის მოდელი სწორედ ამ
+            პრინციპით აჩვენებს სავარაუდო ვიზუალურ მსგავსებას და გვაძლევს საშუალებას, გამოვცადოთ მოდელი
+            სხვადასხვა ნიმუშზე, აღმოვაჩინოთ შეცდომები და გავიგოთ AI-ის შეზღუდვები.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 1: DETECTOR -->
+    <section id="tab-detector" class="tab-panel" aria-label="კალიგრაფიის დეტექტორი">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Upload, Drag-and-Drop & Sample Canvases A/B/C -->
+        <div class="lg:col-span-6 bg-ivory manuscript-card rounded-2xl p-5 sm:p-6">
+          <h2 class="text-base sm:text-lg font-bold calli-heading text-ink">1. ნიმუშის ატვირთვა ან საცდელი ფოტო</h2>
+          <p class="text-xs sm:text-sm text-inkMuted mt-0.5 mb-4">
+            ატვირთეთ კალიგრაფიული გამოსახულება კომპიუტერიდან/ტელეფონიდან ან აირჩიეთ A/B/C საცდელი ნიმუში.
+          </p>
+
+          <div
+            id="dropZone"
+            role="button"
+            tabindex="0"
+            aria-label="ატვირთეთ გამოსახულება ან გადმოიტანეთ ფაილი"
+            class="border-2 border-dashed border-gold/70 hover:border-crimson rounded-2xl bg-manuscript/60 hover:bg-crimson/[0.03] p-6 text-center cursor-pointer transition select-none"
+          >
+            <div class="text-3xl calli-heading text-crimson mb-1" aria-hidden="true">✒</div>
+            <div class="text-sm sm:text-base font-semibold text-ink">
+              დააჭირეთ ასატვირთად ან გადმოიტანეთ ფაილი აქ
+            </div>
+            <div class="text-xs text-inkMuted mt-1">
+              მხარდაჭერილი ფორმატები: PNG, JPG, JPEG, WEBP
+            </div>
+            <input type="file" id="fileInput" accept="image/*" class="hidden" />
+          </div>
+
+          <!-- Image Preview Box -->
+          <div id="previewCard" class="hidden mt-4 rounded-xl border border-[#dfd2b8] bg-manuscript/50 p-3.5">
+            <div class="flex items-center justify-center bg-ivory rounded-lg border border-[#e5dac3] p-2">
+              <img
+                id="previewImg"
+                alt="ატვირთული კალიგრაფიული ნიმუშის გადახედვა"
+                class="max-h-60 w-auto max-w-full rounded object-contain"
+                onerror="this.onerror=null;this.src='https://placehold.co/320x200/efe8d8/7d1d23?text=%E1%83%A1%E1%83%A3%E1%83%A0%E1%83%90%E1%83%97%E1%83%98';"
+              />
+            </div>
+            <div class="mt-2.5 flex items-center justify-between gap-2 text-xs text-inkMuted flex-wrap">
+              <span id="previewName" class="font-semibold text-ink truncate max-w-[220px]">ფაილი: —</span>
+              <span id="previewDims">ზომა: —</span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-3 mt-4 flex-wrap">
+            <button
+              type="button"
+              id="runAnalysisBtn"
+              disabled
+              class="flex-1 min-w-[160px] px-4 py-3 rounded-xl text-sm font-bold bg-crimson hover:bg-crimsonDark disabled:opacity-45 disabled:cursor-not-allowed text-white shadow-sm transition cursor-pointer"
+            >
+              მსგავსების შეფასება
+            </button>
+            <button
+              type="button"
+              id="resetDetectorBtn"
+              class="px-4 py-3 rounded-xl text-sm font-semibold bg-manuscript hover:bg-[#e5dac3] text-ink border border-[#dfd2b8] transition cursor-pointer"
+            >
+              გასუფთავება
+            </button>
+          </div>
+
+          <!-- Sample Canvases A / B / C -->
+          <div class="mt-5 pt-4 border-t border-[#e5dac3]">
+            <div class="text-xs font-semibold text-inkMuted mb-2.5">
+              სწრაფი ტესტირების საცდელი ნიმუშები (Canvas):
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                data-sample="A"
+                class="sample-canvas-btn px-3 py-2.5 rounded-xl text-xs font-semibold bg-manuscript hover:bg-gold/15 border border-[#dfd2b8] hover:border-gold text-ink text-left transition cursor-pointer"
+              >
+                <span class="block font-bold text-crimson calli-heading">ნიმუში A</span>
+                <span class="text-[11px] text-inkMuted">ავთენტური შტრიხი</span>
+              </button>
+              <button
+                type="button"
+                data-sample="B"
+                class="sample-canvas-btn px-3 py-2.5 rounded-xl text-xs font-semibold bg-manuscript hover:bg-gold/15 border border-[#dfd2b8] hover:border-gold text-ink text-left transition cursor-pointer"
+              >
+                <span class="block font-bold text-ink calli-heading">ნიმუში B</span>
+                <span class="text-[11px] text-inkMuted">სასწავლო იმიტაცია</span>
+              </button>
+              <button
+                type="button"
+                data-sample="C"
+                class="sample-canvas-btn px-3 py-2.5 rounded-xl text-xs font-semibold bg-manuscript hover:bg-gold/15 border border-[#dfd2b8] hover:border-gold text-ink text-left transition cursor-pointer"
+              >
+                <span class="block font-bold text-stone-800 calli-heading">ნიმუში C</span>
+                <span class="text-[11px] text-inkMuted">ციფრული / AI ნიმუში</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Visual Similarity Bars & Teachable Machine URL Loader -->
+        <div class="lg:col-span-6 bg-ivory manuscript-card rounded-2xl p-5 sm:p-6">
+          <h2 class="text-base sm:text-lg font-bold calli-heading text-ink">2. ვიზუალური მსგავსების შედეგი</h2>
+          <p class="text-xs sm:text-sm text-inkMuted mt-0.5 mb-4">
+            სავარაუდო ვიზუალური მსგავსების პროცენტული მაჩვენებლები კატეგორიების მიხედვით.
+          </p>
+
+          <div
+            id="emptyResultsBox"
+            class="rounded-2xl border border-dashed border-[#d8cbb4] bg-manuscript/50 py-11 px-4 text-center text-xs sm:text-sm text-inkMuted"
+          >
+            ატვირთეთ გამოსახულება ან აირჩიეთ <strong class="text-ink">ნიმუში A / B / C</strong> და დააჭირეთ ღილაკს
+            <strong class="text-ink">„მსგავსების შეფასება“</strong>.
+          </div>
+
+          <div id="resultsPanel" class="hidden space-y-4">
+            <div class="rounded-xl bg-gold/15 border border-gold/45 p-4">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-crimson">
+                ყველაზე მაღალი სავარაუდო მსგავსება
+              </div>
+              <div id="topCategoryLabel" class="text-base sm:text-lg font-bold calli-heading text-ink mt-0.5">—</div>
+              <div id="topCategoryDetail" class="text-xs sm:text-sm text-inkMuted mt-0.5">—</div>
+            </div>
+
+            <div id="similarityBarsList" class="space-y-3.5"></div>
+          </div>
+
+          <!-- Teachable Machine TensorFlow.js URL Loader -->
+          <div class="mt-6 pt-4 border-t border-[#e5dac3]">
+            <label for="tmUrlInput" class="block text-xs font-bold text-ink mb-1">
+              Google Teachable Machine (TensorFlow.js) მოდელის URL
+            </label>
+            <p class="text-[11px] text-inkMuted mb-2">
+              ჩასვით Teachable Machine-დან ექსპორტირებული მოდელის ბმული (მაგ. <code>https://teachablemachine.withgoogle.com/models/.../</code>).
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                id="tmUrlInput"
+                placeholder="https://teachablemachine.withgoogle.com/models/XXXXXXX/"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-[#dfd2b8] bg-white text-xs sm:text-sm text-ink focus:outline-none focus:border-crimson"
+              />
+              <button
+                type="button"
+                id="loadTmBtn"
+                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-manuscript hover:bg-[#e5dac3] text-ink border border-[#dfd2b8] transition cursor-pointer shrink-0"
+              >
+                მოდელის ჩატვირთვა
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SEARCHABLE GEORGIAN GLOSSARY -->
+    <section id="tab-glossary" class="tab-panel hidden bg-ivory manuscript-card rounded-2xl p-5 sm:p-7" aria-label="ტერმინთა განმარტებები">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#e5dac3]">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold calli-heading text-ink">ტერმინთა განმარტებები</h2>
+          <p class="text-xs sm:text-sm text-inkMuted mt-1">
+            მოძებნეთ ქართული კალიგრაფიისა და ხელოვნური ინტელექტის ძირითადი ცნებები.
+          </p>
+        </div>
+        <div class="w-full md:w-80">
+          <label for="glossarySearchInput" class="sr-only">ტერმინის ძიება</label>
+          <input
+            type="search"
+            id="glossarySearchInput"
+            placeholder="🔍 ძიება ტერმინებში ან განმარტებებში..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#dfd2b8] bg-white text-xs sm:text-sm text-ink focus:outline-none focus:border-crimson"
+          />
+        </div>
+      </div>
+
+      <div id="glossaryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"></div>
+      <div id="glossaryEmptyMsg" class="hidden text-center py-8 text-sm text-inkMuted">
+        საძიებო სიტყვის შესაბამისი ტერმინი ვერ მოიძებნა.
+      </div>
+    </section>
+
+    <!-- TAB 3: 4-QUESTION INTERACTIVE QUIZ -->
+    <section id="tab-quiz" class="tab-panel hidden bg-ivory manuscript-card rounded-2xl p-5 sm:p-7" aria-label="ცოდნის ქვიზი">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#e5dac3]">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold calli-heading text-ink">ცოდნის ქვიზი</h2>
+          <p class="text-xs sm:text-sm text-inkMuted mt-1">
+            უპასუხეთ 4 სასწავლო კითხვას, დააჭირეთ „პასუხის შემოწმებას“ და ნახეთ მყისიერი განმარტება.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="resetQuizBtn"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-manuscript hover:bg-[#e5dac3] text-ink border border-[#dfd2b8] transition cursor-pointer shrink-0"
+        >
+          ქვიზის განულება
+        </button>
+      </div>
+
+      <div id="quizQuestionsContainer" class="space-y-5 mt-6"></div>
+
+      <div class="mt-7 rounded-2xl bg-manuscript border border-[#dfd2b8] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-crimson">ქვიზის შეჯამება</div>
+          <div id="quizScoreSummary" class="text-lg font-bold text-ink mt-0.5">სწორი პასუხები: 0 / 4 (0%)</div>
+          <p id="quizScoreHint" class="text-xs sm:text-sm text-inkMuted mt-0.5">
+            შეამოწმეთ თითოეული კითხვის პასუხი, რათა შედეგი აისახოს სერტიფიკატზე.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="goToCertificateBtn"
+          class="px-5 py-3 rounded-xl text-xs sm:text-sm font-bold bg-crimson hover:bg-crimsonDark text-white shadow-sm transition cursor-pointer shrink-0"
+        >
+          🏅 სერტიფიკატის მიღება
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 4: CERTIFICATE GENERATOR -->
+    <section id="certificateViewSection" data-tab-panel="certificate" class="tab-panel hidden bg-ivory manuscript-card rounded-2xl p-5 sm:p-7" aria-label="სერტიფიკატის მიღება">
+      <div class="pb-4 border-b border-[#e5dac3] no-print">
+        <h2 class="text-xl sm:text-2xl font-bold calli-heading text-ink">მონაწილის სერტიფიკატის მიღება</h2>
+        <p class="text-xs sm:text-sm text-inkMuted mt-1">
+          შეიყვანეთ მონაწილის ან გუნდის სახელი, გადაამოწმეთ ქართული თარიღით გაფორმებული სერტიფიკატი და გადმოწერეთ PNG ან ამობეჭდეთ.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5 no-print">
+        <div>
+          <label for="certRecipientInput" class="block text-xs font-bold text-ink mb-1">
+            მონაწილის ან გუნდის სახელი და გვარი
+          </label>
+          <input
+            type="text"
+            id="certRecipientInput"
+            placeholder="მაგ: ნინო ბერიძე / გუნდი „მხედრული“"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#dfd2b8] bg-white text-xs sm:text-sm text-ink focus:outline-none focus:border-crimson"
+          />
+        </div>
+        <div>
+          <label for="certSchoolInput" class="block text-xs font-bold text-ink mb-1">
+            სკოლა ან კლასი
+          </label>
+          <input
+            type="text"
+            id="certSchoolInput"
+            placeholder="მაგ: ქ. თბილისის საჯარო სკოლა, X კლასი"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#dfd2b8] bg-white text-xs sm:text-sm text-ink focus:outline-none focus:border-crimson"
+          />
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-manuscript/70 border border-[#dfd2b8] p-3 sm:p-4">
+        <canvas
+          id="certCanvas"
+          width="1200"
+          height="820"
+          aria-label="სერტიფიკატის გადახედვა"
+          class="w-full h-auto rounded-xl border border-gold/50 bg-[#fbf6ea] shadow-sm block"
+        ></canvas>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-[#e5dac3] no-print">
+        <button
+          type="button"
+          id="updateCertBtn"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-manuscript hover:bg-[#e5dac3] text-ink border border-[#dfd2b8] transition cursor-pointer"
+        >
+          გადახედვის განახლება
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            id="printCertBtn"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-manuscript hover:bg-[#e5dac3] text-ink border border-[#dfd2b8] transition cursor-pointer"
+          >
+            🖨 ბეჭდვა
+          </button>
+          <button
+            type="button"
+            id="downloadCertPngBtn"
+            class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-crimson hover:bg-crimsonDark text-white shadow-sm transition cursor-pointer"
+          >
+            ⬇ გადმოწერა (PNG)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mandatory Ethical Disclaimer Banner -->
+    <aside
+      role="note"
+      aria-label="სავალდებულო ეთიკური განმარტება"
+      class="bg-[#fff9ec] border border-gold/55 border-l-4 border-l-crimson rounded-2xl p-4 sm:p-5 text-xs sm:text-sm text-ink leading-relaxed no-print"
+    >
+      <strong class="text-crimson">სავალდებულო განმარტება:</strong>
+      „GeoCalli Detector წარმოადგენს სასწავლო მიზნებისთვის შექმნილ ხელოვნური ინტელექტის პროტოტიპს. მისი შედეგი ასახავს გამოსახულების ვიზუალურ მსგავსებას მოდელის სასწავლო მონაცემებთან და არ წარმოადგენს ავტორობის, ავთენტურობის ან გაყალბების ფაქტის დადასტურებას.“
+    </aside>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-ivory border-t border-[#dfd2b8] py-4 px-4 text-center text-xs text-inkMuted mt-8 no-print">
+    GeoCalli Detector — ქართული კალიგრაფიის ციფრული მცველი · საგანმანათლებლო ვებაპლიკაცია (IX–XI კლასები)
+  </footer>
+
+  <!-- TensorFlow.js & Teachable Machine Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =====================================================================
+      // 1. DATA DEFINITIONS
+      // =====================================================================
+      const CATEGORIES = [
+        { key: "A", name: "A კატეგორია — ავთენტური კალიგრაფიული ნიმუშები" },
+        { key: "B", name: "B კატეგორია — ადამიანის მიერ შესრულებული სასწავლო იმიტაციები" },
+        { key: "C", name: "C კატეგორია — ციფრულად ან AI-ის დახმარებით შექმნილი ნიმუშები" }
+      ];
+
+      const GLOSSARY_TERMS = [
+        {
+          term: "კალიგრაფია",
+          tag: "დამწერლობა",
+          definition:
+            "მხატვრული და ესთეტიკური წერის ხელოვნება, რომელიც ყურადღებას აქცევს ასოების ფორმას, შტრიხის სისქეს, პროპორციას, რიტმსა და კომპოზიციას."
+        },
+        {
+          term: "ასომთავრული, ნუსხური და მხედრული",
+          tag: "ქართული ანბანი",
+          definition:
+            "ქართული დამწერლობის სამი ისტორიული და თანამედროვე საფეხური: ასომთავრული (მრგლოვანი, თანაბარი სიმაღლის ასოებით), ნუსხური (კუთხოვანი, ოთხხაზოვანი) და მხედრული (მოქნილი, თანამედროვე ფორმები)."
+        },
+        {
+          term: "მონაცემთა ნაკრები (Dataset)",
+          tag: "მონაცემები",
+          definition:
+            "კონკრეტული კრიტერიუმებით შერჩეული და კატეგორიებად (A, B, C) დაყოფილი კალიგრაფიული გამოსახულებების კოლექცია, რომლითაც მოდელი სწავლობს ან მოწმდება."
+        },
+        {
+          term: "სასწავლო და სატესტო მონაცემები",
+          tag: "მანქანური სწავლება",
+          definition:
+            "სასწავლო მონაცემებით (Training Data) მოდელი ითვისებს ვიზუალურ ნიშნებს, ხოლო სატესტო მონაცემებით (Test Data — წინასწარ გამოყოფილი, მოდელისთვის უცნობი ნიმუშებით) ფასდება მისი რეალური მუშაობა."
+        },
+        {
+          term: "კლასიფიკაცია და ალბათობა",
+          tag: "მანქანური სწავლება",
+          definition:
+            "გამოსახულების შედარება წინასწარ განსაზღვრულ კატეგორიებთან და თითოეულ კატეგორიასთან ვიზუალური მსგავსების პროცენტული მაჩვენებლის გამოთვლა."
+        },
+        {
+          term: "მონაცემთა გაჟონვა (Data Leakage)",
+          tag: "ტესტირება",
+          definition:
+            "შემთხვევა, როდესაც ერთი და იგივე სურათი ხვდება როგორც სასწავლო, ისე სატესტო ნაკრებში, რაც არარეალურად მაღალ შეფასებას იძლევა."
+        }
+      ];
+
+      const QUIZ_QUESTIONS = [
+        {
+          id: "q1",
+          prompt: "1. რას აფასებს GeoCalli Detector-ის შედეგი სასწავლო და ეთიკური თვალსაზრისით?",
+          options: [
+            "ავტორობის, ავთენტურობის ან გაყალბების ფაქტის ოფიციალურ დადასტურებას",
+            "გამოსახულების სავარაუდო ვიზუალურ მსგავსებას სასწავლო კატეგორიებთან",
+            "ისტორიული ხელნაწერის ზუსტ შექმნის წელს"
+          ],
+          correctIdx: 1,
+          explanation:
+            "პროტოტიპი აჩვენებს მხოლოდ სავარაუდო ვიზუალურ მსგავსებას სასწავლო კატეგორიებთან და არ ადასტურებს ავტორობას ან ავთენტურობას."
+        },
+        {
+          id: "q2",
+          prompt: "2. რომელ კატეგორიას მიეკუთვნება AI-ის დახმარებით გენერირებული ან ციფრულად გარდაქმნილი ნიმუშები?",
+          options: [
+            "A კატეგორია — ავთენტური კალიგრაფიული ნიმუშები",
+            "B კატეგორია — ადამიანის მიერ შესრულებული სასწავლო იმიტაციები",
+            "C კატეგორია — ციფრულად ან AI-ის დახმარებით შექმნილი ნიმუშები"
+          ],
+          correctIdx: 2,
+          explanation:
+            "C კატეგორია მოიცავს ციფრული ხელსაწყოებით შექმნილ, AI-ით გენერირებულ ან ციფრულად რედაქტირებულ ნიმუშებს."
+        },
+        {
+          id: "q3",
+          prompt: "3. რატომ არ უნდა მოხვდეს ერთი და იგივე ფოტო ერთდროულად სასწავლო და სატესტო მონაცემებში?",
+          options: [
+            "მონაცემთა გაჟონვის (Data Leakage) თავიდან ასაცილებლად და რეალური ტესტირებისთვის",
+            "რადგან PNG ფორმატის სურათები მხოლოდ სატესტო ნაკრებში მუშაობს",
+            "რათა სურათის ზომა ავტომატურად გაიზარდოს"
+          ],
+          correctIdx: 0,
+          explanation:
+            "სატესტო ნიმუშები უნდა იყოს მოდელისთვის მანამდე უნახავი, რათა შევამოწმოთ, როგორ მუშაობს იგი ახალ გამოსახულებებზე."
+        },
+        {
+          id: "q4",
+          prompt: "4. რა კავშირშია ქართული დამწერლობის შესწავლა AI კლასიფიკატორთან ამ პროექტში?",
+          options: [
+            "დამწერლობის ვიზუალური ნიშნების (შტრიხის, ფორმის, სტილის) გააზრება გვეხმარება მონაცემების კლასიფიკაციასა და შედეგების ანალიზში",
+            "AI კლასიფიკატორი მხოლოდ ლათინურ ტექსტს კითხულობს",
+            "კავშირი არ არსებობს — ორი სრულიად დამოუკიდებელი ფაილია"
+          ],
+          correctIdx: 0,
+          explanation:
+            "ქართული დამწერლობის ვიზუალური თავისებურებების ცოდნა გვეხმარება მონაცემთა სწორად დახარისხებასა და AI მოდელის შეცდომების გააზრებაში."
+        }
+      ];
+
+      const GEORGIAN_MONTH_NAMES = [
+        "იანვარი",
+        "თებერვალი",
+        "მარტი",
+        "აპრილი",
+        "მაისი",
+        "ივნისი",
+        "ივლისი",
+        "აგვისტო",
+        "სექტემბერი",
+        "ოქტომბერი",
+        "ნოემბერი",
+        "დეკემბერი"
+      ];
+
+      // =====================================================================
+      // 2. STATE & DOM REFERENCES
+      // =====================================================================
+      let tmModel = null;
+      let isTmReady = false;
+      let imageLoadedForAnalysis = false;
+      let glossaryFilterText = "";
+      const quizSelected = {};
+      const quizVerified = {};
+      let quizStats = { correct: 0, total: QUIZ_QUESTIONS.length, percent: 0 };
+
+      const tabButtons = document.querySelectorAll(".tab-btn");
+      const tabPanels = document.querySelectorAll(".tab-panel");
+
+      const bannerContainer = document.getElementById("bannerContainer");
+      const bannerBox = document.getElementById("bannerBox");
+      const bannerMessage = document.getElementById("bannerMessage");
+      const closeBannerBtn = document.getElementById("closeBannerBtn");
+
+      const headerScoreText = document.getElementById("headerScoreText");
+      const statusPill = document.getElementById("statusPill");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+
+      const heroArtworkImg = document.getElementById("heroArtworkImg");
+      const calliArtworkTemplate = document.getElementById("calliArtworkTemplate");
+
+      const dropZone = document.getElementById("dropZone");
+      const fileInput = document.getElementById("fileInput");
+      const previewCard = document.getElementById("previewCard");
+      const previewImg = document.getElementById("previewImg");
+      const previewName = document.getElementById("previewName");
+      const previewDims = document.getElementById("previewDims");
+      const runAnalysisBtn = document.getElementById("runAnalysisBtn");
+      const resetDetectorBtn = document.getElementById("resetDetectorBtn");
+      const sampleCanvasBtns = document.querySelectorAll(".sample-canvas-btn");
+
+      const emptyResultsBox = document.getElementById("emptyResultsBox");
+      const resultsPanel = document.getElementById("resultsPanel");
+      const topCategoryLabel = document.getElementById("topCategoryLabel");
+      const topCategoryDetail = document.getElementById("topCategoryDetail");
+      const similarityBarsList = document.getElementById("similarityBarsList");
+
+      const tmUrlInput = document.getElementById("tmUrlInput");
+      const loadTmBtn = document.getElementById("loadTmBtn");
+
+      const glossarySearchInput = document.getElementById("glossarySearchInput");
+      const glossaryGrid = document.getElementById("glossaryGrid");
+      const glossaryEmptyMsg = document.getElementById("glossaryEmptyMsg");
+
+      const quizQuestionsContainer = document.getElementById("quizQuestionsContainer");
+      const resetQuizBtn = document.getElementById("resetQuizBtn");
+      const quizScoreSummary = document.getElementById("quizScoreSummary");
+      const quizScoreHint = document.getElementById("quizScoreHint");
+      const goToCertificateBtn = document.getElementById("goToCertificateBtn");
+
+      const certRecipientInput = document.getElementById("certRecipientInput");
+      const certSchoolInput = document.getElementById("certSchoolInput");
+      const certCanvas = document.getElementById("certCanvas");
+      const updateCertBtn = document.getElementById("updateCertBtn");
+      const printCertBtn = document.getElementById("printCertBtn");
+      const downloadCertPngBtn = document.getElementById("downloadCertPngBtn");
+
+      // Convert embedded SVG artwork into a data URL image element for DOM & Canvas usage
+      function getArtworkDataUrl() {
+        try {
+          const serializer = new XMLSerializer();
+          const svgString = serializer.serializeToString(calliArtworkTemplate);
+          return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgString);
+        } catch (err) {
+          console.error("SVG serialization error:", err);
+          return "https://placehold.co/240x280/efe8d8/7d1d23?text=%E1%82%B5";
+        }
+      }
+
+      const artworkDataUrl = getArtworkDataUrl();
+      heroArtworkImg.src = artworkDataUrl;
+      const artworkImageObj = new Image();
+      artworkImageObj.onload = () => {
+        drawCertificateCanvas();
+      };
+      artworkImageObj.src = artworkDataUrl;
+
+      // =====================================================================
+      // 3. NON-BLOCKING BANNER & TAB SWITCHING
+      // =====================================================================
+      function showBanner(msg, tone = "info") {
+        bannerMessage.textContent = msg;
+        bannerBox.className =
+          "pop-in rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border flex items-center justify-between gap-3 shadow-sm";
+
+        if (tone === "success") {
+          bannerBox.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-950");
+        } else if (tone === "error") {
+          bannerBox.classList.add("bg-red-50", "border-red-300", "text-red-950");
+        } else {
+          bannerBox.classList.add("bg-[#fff9ec]", "border-gold/60", "text-ink");
+        }
+        bannerContainer.classList.remove("hidden");
+      }
+
+      function hideBanner() {
+        bannerContainer.classList.add("hidden");
+      }
+
+      closeBannerBtn.addEventListener("click", hideBanner);
+
+      function activateTab(tabName) {
+        tabPanels.forEach((panel) => {
+          const matches =
+            panel.id === `tab-${tabName}` || panel.dataset.tabPanel === tabName;
+          panel.classList.toggle("hidden", !matches);
+        });
+
+        tabButtons.forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? "tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-crimson text-white shadow-sm"
+            : "tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-inkMuted hover:bg-ivory hover:text-ink";
+        });
+
+        if (tabName === "certificate") {
+          drawCertificateCanvas();
+        }
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+      });
+
+      goToCertificateBtn.addEventListener("click", () => activateTab("certificate"));
+
+      // =====================================================================
+      // 4. DETECTOR: UPLOAD, SAMPLES A/B/C, SIMILARITY & TEACHABLE MACHINE
+      // =====================================================================
+      function setDetectorStatus(mode, label) {
+        statusText.textContent = label;
+        statusDot.className = "w-2 h-2 rounded-full";
+        statusPill.className =
+          "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border";
+
+        if (mode === "active") {
+          statusDot.classList.add("bg-emerald-600");
+          statusPill.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-950");
+        } else if (mode === "loading") {
+          statusDot.classList.add("bg-gold", "animate-pulse");
+          statusPill.classList.add("bg-amber-50", "border-amber-300", "text-amber-950");
+        } else {
+          statusDot.classList.add("bg-crimson");
+          statusPill.classList.add("bg-manuscript", "border-[#dfd2b8]", "text-inkMuted");
+        }
+      }
+
+      async function loadExternalTeachableMachine() {
+        const raw = (tmUrlInput.value || "").trim();
+        if (!raw) {
+          showBanner("გთხოვთ შეიყვანოთ Google Teachable Machine მოდელის ბმული.", "error");
+          return;
+        }
+        if (!/^https?:\/\//i.test(raw)) {
+          showBanner("ბმული უნდა იწყებოდეს https:// ან http:// სიმბოლოებით.", "error");
+          return;
+        }
+        if (typeof window.tmImage === "undefined" || typeof window.tmImage.load !== "function") {
+          isTmReady = false;
+          tmModel = null;
+          setDetectorStatus("fallback", "ჩაშენებული შეფასება");
+          showBanner(
+            "Teachable Machine ბიბლიოთეკა ვერ ჩაიტვირთა — გამოიყენება ჩაშენებული ვიზუალური შეფასება.",
+            "info"
+          );
+          return;
+        }
+
+        const baseUrl = raw.endsWith("/") ? raw : `${raw}/`;
+        setDetectorStatus("loading", "მოდელი იტვირთება...");
+        loadTmBtn.disabled = true;
+
+        try {
+          tmModel = await window.tmImage.load(`${baseUrl}model.json`, `${baseUrl}metadata.json`);
+          isTmReady = true;
+          setDetectorStatus("active", "Teachable Machine აქტიურია");
+          showBanner("Teachable Machine მოდელი წარმატებით ჩაიტვირთა!", "success");
+        } catch (err) {
+          console.error("Teachable Machine error:", err);
+          tmModel = null;
+          isTmReady = false;
+          setDetectorStatus("fallback", "ჩაშენებული შეფასება");
+          showBanner(
+            "მოდელის ჩატვირთვა ვერ მოხერხდა. გადაამოწმეთ URL და გაგრძელდება ჩაშენებული შეფასებით.",
+            "error"
+          );
+        } finally {
+          loadTmBtn.disabled = false;
+        }
+      }
+
+      loadTmBtn.addEventListener("click", loadExternalTeachableMachine);
+
+      function setPreviewImage(srcDataUrl, titleLabel) {
+        hideBanner();
+        previewImg.onload = () => {
+          imageLoadedForAnalysis = true;
+          runAnalysisBtn.disabled = false;
+          previewCard.classList.remove("hidden");
+          previewName.textContent = `ფაილი: ${titleLabel}`;
+          previewDims.textContent = `ზომა: ${previewImg.naturalWidth} × ${previewImg.naturalHeight} px`;
+        };
+        previewImg.onerror = () => {
+          imageLoadedForAnalysis = false;
+          runAnalysisBtn.disabled = true;
+          showBanner("გამოსახულების ჩატვირთვა ვერ მოხერხდა.", "error");
+        };
+        previewImg.src = srcDataUrl;
+      }
+
+      function handleSelectedFile(file) {
+        if (!file) return;
+        if (!file.type || !file.type.startsWith("image/")) {
+          showBanner("გთხოვთ აირჩიოთ სურათის ფაილი (PNG, JPG, WEBP).", "error");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          if (ev.target && typeof ev.target.result === "string") {
+            setPreviewImage(ev.target.result, file.name);
+          }
+        };
+        reader.onerror = () => {
+          showBanner("ფაილის წაკითხვისას შეცდომა დაფიქსირდა.", "error");
+        };
+        reader.readAsDataURL(file);
+      }
+
+      dropZone.addEventListener("click", () => fileInput.click());
+      dropZone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-crimson", "bg-crimson/[0.05]");
+      });
+      dropZone.addEventListener("dragleave", () => {
+        dropZone.classList.remove("border-crimson", "bg-crimson/[0.05]");
+      });
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-crimson", "bg-crimson/[0.05]");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleSelectedFile(f);
+      });
+      fileInput.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleSelectedFile(f);
+      });
+
+      // Generate sample canvases for A / B / C categories
+      function buildSampleCanvasUrl(sampleKey) {
+        const c = document.createElement("canvas");
+        c.width = 480;
+        c.height = 250;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = sampleKey === "C" ? "#f8fafc" : "#f7f1e3";
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        ctx.strokeStyle = sampleKey === "C" ? "#334155" : "#b38739";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(14, 14, c.width - 28, c.height - 28);
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        if (sampleKey === "A") {
+          ctx.fillStyle = "#7d1d23";
+          ctx.font = "bold 16px 'Noto Serif Georgian', serif";
+          ctx.fillText("სანიმუშო A — ავთენტური კალიგრაფიული შტრიხი", 30, 42);
+
+          ctx.strokeStyle = "#1d1916";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(80, 182);
+          ctx.bezierCurveTo(80, 68, 178, 68, 178, 170);
+          ctx.quadraticCurveTo(178, 198, 138, 186);
+          ctx.stroke();
+
+          ctx.fillStyle = "#7d1d23";
+          ctx.font = "bold 46px 'Noto Serif Georgian', serif";
+          ctx.fillText("Ⴀ  Ⴁ  Ⴂ", 250, 152);
+        } else if (sampleKey === "B") {
+          ctx.fillStyle = "#5a534c";
+          ctx.font = "bold 16px 'Noto Serif Georgian', serif";
+          ctx.fillText("სანიმუშო B — ადამიანის სასწავლო იმიტაცია", 30, 42);
+
+          ctx.strokeStyle = "#292524";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(75, 178);
+          ctx.lineTo(125, 76);
+          ctx.lineTo(175, 178);
+          ctx.moveTo(95, 142);
+          ctx.lineTo(155, 142);
+          ctx.stroke();
+
+          ctx.fillStyle = "#292524";
+          ctx.font = "bold 42px 'Noto Serif Georgian', serif";
+          ctx.fillText("ⴀ  ⴁ  ⴂ", 250, 150);
+        } else {
+          ctx.fillStyle = "#1e3a8a";
+          ctx.font = "bold 16px 'Noto Sans Georgian', sans-serif";
+          ctx.fillText("სანიმუშო C — ციფრული / AI ნიმუში", 30, 42);
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 34px 'Noto Sans Georgian', sans-serif";
+          ctx.fillText("ქართული კალიგრაფია", 56, 138);
+
+          ctx.strokeStyle = "#64748b";
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(46, 94, 388, 66);
+          ctx.setLineDash([]);
+        }
+
+        return c.toDataURL("image/png");
+      }
+
+      sampleCanvasBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.sample;
+          setPreviewImage(buildSampleCanvasUrl(key), `nimushi_${key}.png`);
+        });
+      });
+
+      // Built-in visual similarity score calculator
+      function computeVisualSimilarity(imgElement) {
+        const c = document.createElement("canvas");
+        const n = 64;
+        c.width = n;
+        c.height = n;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(imgElement, 0, 0, n, n);
+        const px = ctx.getImageData(0, 0, n, n).data;
+
+        let dark = 0;
+        let bright = 0;
+        let edges = 0;
+        let warm = 0;
+        let prev = 128;
+
+        for (let i = 0; i < px.length; i += 4) {
+          const r = px[i];
+          const g = px[i + 1];
+          const b = px[i + 2];
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (gray < 115) dark++;
+          if (gray > 225) bright++;
+          if (Math.abs(gray - prev) > 60) edges++;
+          if (r - b > 16) warm++;
+          prev = gray;
+        }
+
+        const total = n * n;
+        const darkRatio = dark / total;
+        const brightRatio = bright / total;
+        const edgeRatio = edges / total;
+        const warmRatio = warm / total;
+
+        const scoreA = 0.24 + warmRatio * 0.45 + Math.min(0.26, darkRatio * 1.1);
+        const scoreB = 0.24 + Math.min(0.3, edgeRatio * 1.2) + (1 - Math.abs(darkRatio - 0.14)) * 0.12;
+        const scoreC = 0.24 + brightRatio * 0.35 + Math.max(0, 0.2 - warmRatio * 0.35);
+        const sum = scoreA + scoreB + scoreC || 1;
+
+        return [
+          { className: CATEGORIES[0].name, probability: scoreA / sum },
+          { className: CATEGORIES[1].name, probability: scoreB / sum },
+          { className: CATEGORIES[2].name, probability: scoreC / sum }
+        ];
+      }
+
+      function displaySimilarityResults(items, engineSource) {
+        const sorted = [...items].sort((a, b) => b.probability - a.probability);
+        const winner = sorted[0];
+        const topPercent = (winner.probability * 100).toFixed(1);
+
+        topCategoryLabel.textContent = winner.className;
+        topCategoryDetail.textContent = `სავარაუდო მსგავსება: ${topPercent}% · რეჟიმი: ${engineSource}`;
+
+        similarityBarsList.innerHTML = "";
+        sorted.forEach((row) => {
+          const pct = Math.min(100, Math.max(0, Number((row.probability * 100).toFixed(1))));
+          const div = document.createElement("div");
+          div.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-ink mb-1">
+              <span>${row.className}</span>
+              <span class="text-crimson tabular-nums">${pct.toFixed(1)}%</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-manuscript border border-[#dfd2b8] overflow-hidden">
+              <div
+                class="h-full rounded-full bg-gradient-to-r from-gold to-crimson transition-all duration-500"
+                style="width: ${pct}%;"
+              ></div>
+            </div>
+          `;
+          similarityBarsList.appendChild(div);
+        });
+
+        emptyResultsBox.classList.add("hidden");
+        resultsPanel.classList.remove("hidden");
+      }
+
+      runAnalysisBtn.addEventListener("click", async () => {
+        if (!imageLoadedForAnalysis) {
+          showBanner("ჯერ ატვირთეთ ან აირჩიეთ საცდელი ნიმუში.", "error");
+          return;
+        }
+
+        runAnalysisBtn.disabled = true;
+        const originalText = runAnalysisBtn.textContent;
+        runAnalysisBtn.textContent = "მიმდინარეობს შეფასება...";
+
+        try {
+          if (isTmReady && tmModel) {
+            const tmOut = await tmModel.predict(previewImg);
+            displaySimilarityResults(tmOut, "Google Teachable Machine");
+          } else {
+            const localOut = computeVisualSimilarity(previewImg);
+            displaySimilarityResults(localOut, "ჩაშენებული ვიზუალური შეფასება");
+          }
+          showBanner("ვიზუალური მსგავსების შეფასება დასრულდა.", "success");
+        } catch (err) {
+          console.error("Prediction error:", err);
+          const fallbackOut = computeVisualSimilarity(previewImg);
+          displaySimilarityResults(fallbackOut, "ჩაშენებული სარეზერვო შეფასება");
+          showBanner("გარე მოდელთან შეცდომის გამო გამოყენებულია ჩაშენებული შეფასება.", "info");
+        } finally {
+          runAnalysisBtn.disabled = false;
+          runAnalysisBtn.textContent = originalText;
+        }
+      });
+
+      resetDetectorBtn.addEventListener("click", () => {
+        fileInput.value = "";
+        previewImg.src = "";
+        previewCard.classList.add("hidden");
+        imageLoadedForAnalysis = false;
+        runAnalysisBtn.disabled = true;
+        resultsPanel.classList.add("hidden");
+        emptyResultsBox.classList.remove("hidden");
+        hideBanner();
+      });
+
+      // =====================================================================
+      // 5. SEARCHABLE GLOSSARY
+      // =====================================================================
+      function renderGlossary() {
+        const q = glossaryFilterText.trim().toLowerCase();
+        const filtered = GLOSSARY_TERMS.filter(
+          (entry) =>
+            !q ||
+            entry.term.toLowerCase().includes(q) ||
+            entry.tag.toLowerCase().includes(q) ||
+            entry.definition.toLowerCase().includes(q)
+        );
+
+        glossaryGrid.innerHTML = "";
+        if (filtered.length === 0) {
+          glossaryEmptyMsg.classList.remove("hidden");
+          return;
+        }
+        glossaryEmptyMsg.classList.add("hidden");
+
+        filtered.forEach((entry) => {
+          const article = document.createElement("article");
+          article.className = "rounded-2xl border border-[#dfd2b8] bg-manuscript/65 p-4 sm:p-5";
+          article.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-sm sm:text-base font-bold calli-heading text-ink">${entry.term}</h3>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gold/15 text-crimson border border-gold/35 shrink-0">
+                ${entry.tag}
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-inkMuted leading-relaxed">${entry.definition}</p>
+          `;
+          glossaryGrid.appendChild(article);
+        });
+      }
+
+      glossarySearchInput.addEventListener("input", (e) => {
+        glossaryFilterText = e.target.value || "";
+        renderGlossary();
+      });
+
+      // =====================================================================
+      // 6. 4-QUESTION INTERACTIVE QUIZ
+      // =====================================================================
+      function updateQuizScoreDisplay() {
+        let correctCount = 0;
+        QUIZ_QUESTIONS.forEach((q) => {
+          if (quizVerified[q.id] && quizSelected[q.id] === q.correctIdx) {
+            correctCount++;
+          }
+        });
+        const total = QUIZ_QUESTIONS.length;
+        const percent = Math.round((correctCount / total) * 100);
+        quizStats = { correct: correctCount, total, percent };
+
+        headerScoreText.textContent = `${correctCount}/${total}`;
+        quizScoreSummary.textContent = `სწორი პასუხები: ${correctCount} / ${total} (${percent}%)`;
+
+        if (correctCount === total) {
+          quizScoreHint.textContent = "შესანიშნავია! ყველა კითხვაზე სწორად უპასუხეთ.";
+        } else if (correctCount > 0) {
+          quizScoreHint.textContent = "შედეგი განახლდა — შეგიძლიათ გააგრძელოთ ან გადახვიდეთ სერტიფიკატზე.";
+        } else {
+          quizScoreHint.textContent = "აირჩიეთ პასუხის ვარიანტი და დააჭირეთ „პასუხის შემოწმებას“ თითოეულ კითხვაზე.";
+        }
+      }
+
+      function renderQuiz() {
+        quizQuestionsContainer.innerHTML = "";
+
+        QUIZ_QUESTIONS.forEach((q) => {
+          const picked = quizSelected[q.id];
+          const checked = Boolean(quizVerified[q.id]);
+          const isRight = checked && picked === q.correctIdx;
+
+          const block = document.createElement("div");
+          block.className = "rounded-2xl border border-[#dfd2b8] bg-manuscript/55 p-4 sm:p-5";
+
+          const optsHtml = q.options
+            .map((optText, i) => {
+              const selected = picked === i;
+              let btnStyle = "border-[#dfd2b8] bg-white text-ink hover:border-gold hover:bg-gold/10";
+
+              if (checked) {
+                if (i === q.correctIdx) {
+                  btnStyle = "border-emerald-600 bg-emerald-50 text-emerald-950 font-semibold";
+                } else if (selected && i !== q.correctIdx) {
+                  btnStyle = "border-red-500 bg-red-50 text-red-950 font-semibold";
+                } else {
+                  btnStyle = "border-[#e5dac3] bg-white/75 text-inkMuted";
+                }
+              } else if (selected) {
+                btnStyle = "border-crimson bg-crimson/10 text-ink font-semibold ring-1 ring-crimson";
+              }
+
+              return `
+                <button
+                  type="button"
+                  data-qid="${q.id}"
+                  data-idx="${i}"
+                  class="quiz-opt-btn w-full text-left px-4 py-2.5 rounded-xl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between gap-2 ${btnStyle}"
+                >
+                  <span>${optText}</span>
+                  <span class="text-xs font-bold shrink-0">${selected ? "●" : "○"}</span>
+                </button>
+              `;
+            })
+            .join("");
+
+          let explanationBox = "";
+          if (checked) {
+            const boxClasses = isRight
+              ? "bg-emerald-50 border-emerald-300 text-emerald-950"
+              : "bg-amber-50 border-amber-300 text-amber-950";
+            const statusPrefix = isRight ? "✓ სწორია!" : "✕ განმარტება:";
+            explanationBox = `
+              <div class="mt-3.5 rounded-xl border p-3.5 text-xs sm:text-sm leading-relaxed ${boxClasses}">
+                <strong>${statusPrefix}</strong> ${q.explanation}
+              </div>
+            `;
+          }
+
+          block.innerHTML = `
+            <h3 class="text-sm sm:text-base font-bold text-ink mb-3">${q.prompt}</h3>
+            <div class="space-y-2">${optsHtml}</div>
+            <div class="mt-3.5 flex items-center justify-between gap-3 flex-wrap">
+              <button
+                type="button"
+                data-verify-qid="${q.id}"
+                class="verify-quiz-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-crimson hover:bg-crimsonDark text-white transition cursor-pointer"
+              >
+                პასუხის შემოწმება
+              </button>
+              <span class="text-xs text-inkMuted">
+                ${typeof picked === "number" ? "პასუხი მონიშნულია" : "პასუხი არ არის მონიშნული"}
+              </span>
+            </div>
+            ${explanationBox}
+          `;
+
+          quizQuestionsContainer.appendChild(block);
+        });
+
+        document.querySelectorAll(".quiz-opt-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const qid = btn.dataset.qid;
+            const idx = Number(btn.dataset.idx);
+            quizSelected[qid] = idx;
+            quizVerified[qid] = false;
+            renderQuiz();
+          });
+        });
+
+        document.querySelectorAll(".verify-quiz-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const qid = btn.dataset.verifyQid;
+            if (typeof quizSelected[qid] !== "number") {
+              showBanner("ჯერ აირჩიეთ ერთ-ერთი პასუხი და შემდეგ დააჭირეთ „პასუხის შემოწმებას“.", "info");
+              return;
+            }
+            quizVerified[qid] = true;
+            renderQuiz();
+          });
+        });
+
+        updateQuizScoreDisplay();
+      }
+
+      resetQuizBtn.addEventListener("click", () => {
+        Object.keys(quizSelected).forEach((k) => delete quizSelected[k]);
+        Object.keys(quizVerified).forEach((k) => delete quizVerified[k]);
+        renderQuiz();
+        showBanner("ქვიზი განულდა.", "info");
+      });
+
+      // =====================================================================
+      // 7. CERTIFICATE GENERATOR (GEORGIAN DATE, EMBEDDED ARTWORK, PNG & PRINT)
+      // =====================================================================
+      function formatGeorgianDate(dateInstance = new Date()) {
+        const day = dateInstance.getDate();
+        const month = GEORGIAN_MONTH_NAMES[dateInstance.getMonth()] || "";
+        const year = dateInstance.getFullYear();
+        return `${day} ${month} ${year} წ.`;
+      }
+
+      function drawCertificateCanvas() {
+        try {
+          const ctx = certCanvas.getContext("2d");
+          const w = certCanvas.width;
+          const h = certCanvas.height;
+
+          const recipient = (certRecipientInput.value || "").trim() || "პროექტის მონაწილე";
+          const schoolText = (certSchoolInput.value || "").trim() || "IX–XI კლასების საგანმანათლებლო პროგრამა";
+          const georgianDateStr = formatGeorgianDate();
+          const { correct, total, percent } = quizStats;
+
+          // Parchment base
+          ctx.fillStyle = "#fbf6ea";
+          ctx.fillRect(0, 0, w, h);
+
+          // Outer & inner calligraphic borders
+          ctx.strokeStyle = "#7d1d23";
+          ctx.lineWidth = 7;
+          ctx.strokeRect(28, 28, w - 56, h - 56);
+
+          ctx.strokeStyle = "#b38739";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(44, 44, w - 88, h - 88);
+
+          // Corner calligraphic symbols
+          ctx.fillStyle = "#b38739";
+          ctx.font = "bold 26px 'Noto Serif Georgian', serif";
+          ctx.textAlign = "left";
+          ctx.fillText("Ⴕ", 58, 76);
+          ctx.textAlign = "right";
+          ctx.fillText("Ⴕ", w - 58, 76);
+          ctx.textAlign = "left";
+          ctx.fillText("Ⴕ", 58, h - 56);
+          ctx.textAlign = "right";
+          ctx.fillText("Ⴕ", w - 58, h - 56);
+
+          // Embedded calligraphic artwork accent on upper-right
+          if (artworkImageObj.complete && artworkImageObj.naturalWidth > 0) {
+            ctx.save();
+            ctx.globalAlpha = 0.24;
+            ctx.drawImage(artworkImageObj, w - 235, 68, 150, 175);
+            ctx.restore();
+          }
+
+          // Top crest & titles
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#7d1d23";
+          ctx.font = "bold 17px 'Noto Sans Georgian', sans-serif";
+          ctx.fillText("საგანმანათლებლო პროექტი · IX–XI კლასები", w / 2, 112);
+
+          ctx.fillStyle = "#1d1916";
+          ctx.font = "bold 46px 'Noto Serif Georgian', serif";
+          ctx.fillText("სერტიფიკატი", w / 2, 172);
+
+          ctx.fillStyle = "#5a534c";
+          ctx.font = "19px 'Noto Sans Georgian', sans-serif";
+          ctx.fillText("გადაეცემა მონაწილეს პროექტში აქტიური მონაწილეობისთვის:", w / 2, 226);
+
+          ctx.fillStyle = "#7d1d23";
+          ctx.font = "bold 24px 'Noto Serif Georgian', serif";
+          ctx.fillText("GeoCalli Detector — ქართული კალიგრაფიის ციფრული მცველი", w / 2, 268);
+
+          // Recipient name band
+          ctx.strokeStyle = "#d8c49e";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(190, 314);
+          ctx.lineTo(w - 190, 314);
+          ctx.moveTo(190, 396);
+          ctx.lineTo(w - 190, 396);
+          ctx.stroke();
+
+          ctx.fillStyle = "#1d1916";
+          ctx.font = "bold 36px 'Noto Serif Georgian', serif";
+          ctx.fillText(recipient, w / 2, 368);
+
+          ctx.fillStyle = "#5a534c";
+          ctx.font = "18px 'Noto Sans Georgian', sans-serif";
+          ctx.fillText(schoolText, w / 2, 436);
+
+          // Body narrative
+          ctx.fillStyle = "#292524";
+          ctx.font = "18px 'Noto Sans Georgian', sans-serif";
+          ctx.fillText(
+            "ქართული კალიგრაფიული ნიმუშების ვიზუალური კატეგორიების (A, B, C), მონაცემთა მომზადებისა",
+            w / 2,
+            492
+          );
+          ctx.fillText(
+            "და ხელოვნური ინტელექტის პასუხისმგებლიანი გამოყენების პრინციპების შესწავლისთვის.",
+            w / 2,
+            524
+          );
+
+          // Metadata row with Georgian date
+          ctx.strokeStyle = "#dfd2b8";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(110, 595);
+          ctx.lineTo(w - 110, 595);
+          ctx.stroke();
+
+          ctx.fillStyle = "#1d1916";
+          ctx.font = "bold 18px 'Noto Sans Georgian', sans-serif";
+          ctx.fillText(`ქვიზი: ${correct}/${total} (${percent}%)`, 250, 645);
+          ctx.fillText(`თარიღი: ${georgianDateStr}`, w / 2 + 25, 645);
+          ctx.fillStyle = "#7d1d23";
+          ctx.fillText("სტატუსი: დასტურდება", w - 210, 645);
+
+          // Ethical disclaimer on certificate
+          ctx.fillStyle = "#696057";
+          ctx.font = "14px 'Noto Sans Georgian', sans-serif";
+          ctx.fillText(
+            "სასწავლო პროტოტიპი აფასებს მხოლოდ ვიზუალურ მსგავსებას და არ წარმოადგენს ავტორობის ან ავთენტურობის დადასტურებას.",
+            w / 2,
+            722
+          );
+        } catch (err) {
+          console.error("Certificate draw error:", err);
+        }
+      }
+
+      certRecipientInput.addEventListener("input", drawCertificateCanvas);
+      certSchoolInput.addEventListener("input", drawCertificateCanvas);
+
+      updateCertBtn.addEventListener("click", () => {
+        drawCertificateCanvas();
+        showBanner("სერტიფიკატის გადახედვა განახლდა.", "info");
+      });
+
+      printCertBtn.addEventListener("click", () => {
+        drawCertificateCanvas();
+        window.print();
+      });
+
+      downloadCertPngBtn.addEventListener("click", () => {
+        try {
+          drawCertificateCanvas();
+          const pngData = certCanvas.toDataURL("image/png");
+          const rawRecipient = (certRecipientInput.value || "GeoCalli_Certificate").trim();
+          const cleanSlug =
+            rawRecipient
+              .replace(/[^\w\u10A0-\u10FF\s-]/g, "")
+              .trim()
+              .replace(/\s+/g, "_") || "GeoCalli_Certificate";
+
+          const link = document.createElement("a");
+          link.href = pngData;
+          link.download = `${cleanSlug}_sertifikati.png`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showBanner("სერტიფიკატი გადმოიწერა PNG ფორმატში.", "success");
+        } catch (err) {
+          console.error("PNG download error:", err);
+          showBanner("PNG გადმოწერისას შეცდომა დაფიქსირდა. სცადეთ „ბეჭდვა“.", "error");
+        }
+      });
+
+      // =====================================================================
+      // 8. INITIAL RENDER
+      // =====================================================================
+      renderGlossary();
+      renderQuiz();
+      drawCertificateCanvas();
+    })();
+  </script>
+</body>
+</html>
